@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Barber Booking System - Test Page</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 p-8">
+    <div class="max-w-4xl mx-auto">
+        <h1 class="text-3xl font-bold mb-8 text-center">Barber Booking System - Test Page</h1>
+        
+        <div class="grid md:grid-cols-2 gap-8">
+            <!-- Test Form -->
+            <div class="bg-white p-6 rounded-lg shadow">
+                <h2 class="text-xl font-semibold mb-4">Test Booking Form</h2>
+                <form id="testForm" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Name</label>
+                        <input type="text" id="testName" class="w-full p-2 border rounded" value="John Doe">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Phone</label>
+                        <input type="tel" id="testPhone" class="w-full p-2 border rounded" value="5551234567">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Date</label>
+                        <input type="date" id="testDate" class="w-full p-2 border rounded">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Time</label>
+                        <select id="testTime" class="w-full p-2 border rounded">
+                            <option value="10:00">10:00 AM</option>
+                            <option value="14:00">2:00 PM</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Service</label>
+                        <select id="testService" class="w-full p-2 border rounded">
+                            <option value="Haircut">Haircut - $25</option>
+                        </select>
+                    </div>
+                    <button type="button" onclick="testBooking()" class="w-full bg-blue-500 text-white p-2 rounded hover:bg-blue-600">
+                        Test Booking
+                    </button>
+                </form>
+            </div>
+            
+            <!-- Test Results -->
+            <div class="bg-white p-6 rounded-lg shadow">
+                <h2 class="text-xl font-semibold mb-4">Test Results</h2>
+                <div id="testResults" class="space-y-2">
+                    <p class="text-gray-500">Click "Test Booking" to see results...</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Configuration Status -->
+        <div class="mt-8 bg-white p-6 rounded-lg shadow">
+            <h2 class="text-xl font-semibold mb-4">Configuration Status</h2>
+            <div id="configStatus" class="space-y-2">
+                <p>Loading configuration...</p>
+            </div>
+        </div>
+        
+        <!-- Quick Links -->
+        <div class="mt-8 bg-white p-6 rounded-lg shadow">
+            <h2 class="text-xl font-semibold mb-4">Quick Links</h2>
+            <div class="space-y-2">
+                <a href="index.html" class="block text-blue-500 hover:underline">Main Booking Page</a>
+                <a href="https://script.google.com" target="_blank" class="block text-blue-500 hover:underline">Google Apps Script</a>
+                <a href="https://sheets.google.com" target="_blank" class="block text-blue-500 hover:underline">Google Sheets</a>
+            </div>
+        </div>
+    </div>
+
+    <script src="config.js"></script>
+    <script>
+        // Set tomorrow's date as default
+        document.getElementById('testDate').value = new Date(Date.now() + 86400000).toISOString().split('T')[0];
+        
+        // Check configuration status
+        function checkConfig() {
+            const status = document.getElementById('configStatus');
+            const config = window.CONFIG;
+            
+            let html = '<div class="space-y-2">';
+            
+            // Check Google Sheet ID
+            if (config.GOOGLE_SHEET_ID === 'YOUR_GOOGLE_SHEET_ID') {
+                html += '<p class="text-red-500">❌ Google Sheet ID not configured</p>';
+            } else {
+                html += '<p class="text-green-500">✅ Google Sheet ID configured</p>';
+            }
+            
+            // Check Google Script URL
+            if (config.GOOGLE_SCRIPT_URL === 'YOUR_GOOGLE_SCRIPT_URL') {
+                html += '<p class="text-red-500">❌ Google Script URL not configured</p>';
+            } else {
+                html += '<p class="text-green-500">✅ Google Script URL configured</p>';
+            }
+            
+            html += '</div>';
+            status.innerHTML = html;
+        }
+        
+        // Test booking function
+        async function testBooking() {
+            const results = document.getElementById('testResults');
+            results.innerHTML = '<p class="text-blue-500">Testing booking...</p>';
+            
+            const testData = {
+                name: document.getElementById('testName').value,
+                phone: document.getElementById('testPhone').value,
+                date: document.getElementById('testDate').value,
+                time: document.getElementById('testTime').value,
+                service: document.getElementById('testService').value,
+                timestamp: new Date().toISOString()
+            };
+            
+            try {
+                // Test form validation
+                const validationResults = validateTestData(testData);
+                if (!validationResults.isValid) {
+                    results.innerHTML = `<div class="text-red-500"><p>Validation failed:</p><ul class="list-disc list-inside">${validationResults.errors.map(e => `<li>${e}</li>`).join('')}</ul></div>`;
+                    return;
+                }
+                
+                // Test API call
+                if (window.CONFIG.GOOGLE_SCRIPT_URL !== 'YOUR_GOOGLE_SCRIPT_URL') {
+                    const response = await fetch(window.CONFIG.GOOGLE_SCRIPT_URL, {
+                        method: 'POST',
+                        mode: 'cors',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify(testData)
+                    });
+                    
+                    const result = await response.json();
+                    
+                    if (result.success) {
+                        results.innerHTML = `<div class="text-green-500"><p>✅ Booking successful!</p><p>Appointment ID: ${result.appointmentId}</p></div>`;
+                    } else {
+                        results.innerHTML = `<div class="text-red-500"><p>❌ Booking failed: ${result.error}</p></div>`;
+                    }
+                } else {
+                    results.innerHTML = '<div class="text-yellow-500"><p>⚠️ Demo mode - Google Script URL not configured</p><p>Test data would be sent to Google Sheets</p></div>';
+                }
+                
+            } catch (error) {
+                results.innerHTML = `<div class="text-red-500"><p>❌ Error: ${error.message}</p></div>`;
+            }
+        }
+        
+        // Validate test data
+        function validateTestData(data) {
+            const errors = [];
+            
+            if (!data.name || data.name.length < 2) {
+                errors.push('Name must be at least 2 characters');
+            }
+            
+            if (!data.phone || !/^\d{10}$/.test(data.phone.replace(/\D/g, ''))) {
+                errors.push('Phone number must be 10 digits');
+            }
+            
+            if (!data.date) {
+                errors.push('Date is required');
+            }
+            
+            if (!data.time) {
+                errors.push('Time is required');
+            }
+            
+            if (!data.service) {
+                errors.push('Service is required');
+            }
+            
+            return {
+                isValid: errors.length === 0,
+                errors: errors
+            };
+        }
+        
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            checkConfig();
+        });
+    </script>
+</body>
+</html>
